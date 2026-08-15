@@ -1,6 +1,7 @@
 // 网易云中转后端：搜索 + 拿播放地址（Netlify Functions）
 // 前端调用：GET /api/music?keywords=周杰伦
-import { search, song_url_v1 } from 'NeteaseCloudMusicApi'
+import pkg from 'NeteaseCloudMusicApi'
+const { search, song_url_v1 } = pkg
 
 const CORS = { 'Access-Control-Allow-Origin': '*' }
 const LIMIT = 20
