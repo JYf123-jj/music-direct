@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="搜索音乐，一键跳转到你喜欢的音乐平台" />
+<meta name="theme-color" content="#0d0d14" id="theme-color-meta" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="音乐直达" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>音乐直达 · 搜索跳转</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0d0d14;
+    --card: #17171f;
+    --card-hover: #1f1f2a;
+    --border: #2b2b3a;
+    --text: #f2f3f7;
+    --text-muted: #989caa;
+    --accent: #7c5cff;
+    --accent-2: #ff4d8d;
+    color-scheme: dark;
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f4f5fa;
+    --card: #ffffff;
+    --card-hover: #f0f1f7;
+    --border: #e3e5ef;
+    --text: #1b1d26;
+    --text-muted: #6b7082;
+    --accent: #6a4bff;
+    --accent-2: #ff2d78;
+    color-scheme: light;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+      'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    background:
+      radial-gradient(1100px 520px at 12% -8%, rgba(124, 92, 255, 0.22), transparent 60%),
+      radial-gradient(900px 480px at 95% -5%, rgba(255, 77, 141, 0.16), transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, rgba(29, 185, 84, 0.1), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  :root[data-theme="light"] body {
+    background:
+      radial-gradient(1100px 520px at 12% -8%, rgba(106, 75, 255, 0.14), transparent 60%),
+      radial-gradient(900px 480px at 95% -5%, rgba(255, 45, 120, 0.1), transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, rgba(29, 185, 84, 0.08), transparent 60%),
+      var(--bg);
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { max-width: 900px; margin: 0 auto; padding: 28px 24px 60px; animation: fadeIn 0.35s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ===== 顶部工具栏 ===== */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .brand { font-size: 18px; font-weight: 700; }
+  .toolbar { display: flex; align-items: center; gap: 8px; }
+  .toolbar-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 12px; font-size: 14px; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .toolbar-btn:hover { border-color: var(--accent); background: var(--card-hover); }
+
+  .dropdown { position: relative; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 160px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 6px; display: none; z-index: 50;
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+  }
+  .menu.open { display: block; }
+  .menu button {
+    display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 14px;
+    color: var(--text); background: none; border: none; border-radius: 8px; cursor: pointer;
+  }
+  .menu button:hover { background: var(--card-hover); }
+  .menu button.active { color: var(--accent); font-weight: 600; }
+  .menu button.active::after { content: ' ✓'; }
+
+  /* ===== Hero ===== */
+  .hero { text-align: center; margin-top: 8px; }
+  .logo {
+    width: 72px; height: 72px; margin: 0 auto 16px;
+    display: grid; place-items: center;
+    font-size: 36px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 14px 34px -12px rgba(124, 92, 255, 0.6);
+  }
+  .hero h1 { font-size: 34px; letter-spacing: 1px; }
+  .hero .subtitle { margin-top: 10px; color: var(--text-muted); font-size: 16px; }
+
+  /* ===== 搜索 ===== */
+  .search-box { display: flex; gap: 12px; margin-top: 28px; }
+  .search-input {
+    flex: 1; padding: 16px 20px; font-size: 17px; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.16); }
+  .search-btn {
+    padding: 16px 34px; font-size: 16px; font-weight: 600; color: #fff;
+    border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .search-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .search-btn:active { transform: translateY(0); }
+
+  /* ===== 推荐 / 标签 ===== */
+  .suggestions { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .suggestions-label { color: var(--text-muted); font-size: 14px; }
+  .chip {
+    padding: 8px 15px; font-size: 14px; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  }
+  .chip:hover { border-color: var(--accent); background: var(--card-hover); transform: translateY(-1px); }
+
+  /* ===== 区块 ===== */
+  .section { margin-top: 40px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 20px; font-weight: 700; }
+  .section-hint { color: var(--text-muted); font-size: 14px; }
+
+  /* ===== 试听结果 ===== */
+  .preview-list { display: flex; flex-direction: column; gap: 10px; }
+  .result-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 12px; text-align: left; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  }
+  .result-item:hover { border-color: var(--accent); background: var(--card-hover); transform: translateY(-1px); }
+  .result-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .result-cover { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--border); }
+  .result-info { flex: 1; min-width: 0; }
+  .result-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result-artist { font-size: 13px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result-play { font-size: 20px; color: var(--accent); flex-shrink: 0; }
+  .preview-status { padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+  /* ===== 平台 ===== */
+  .platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .platform-card {
+    --brand: #7c5cff;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 24px 14px 18px; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; cursor: pointer;
+    transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background 0.18s;
+  }
+  .platform-card:hover:not(:disabled) {
+    transform: translateY(-4px); border-color: var(--brand);
+    background: var(--card-hover); box-shadow: 0 14px 30px -14px var(--brand);
+  }
+  .platform-card:disabled { opacity: 0.42; cursor: not-allowed; }
+  .monogram {
+    width: 54px; height: 54px; border-radius: 15px;
+    display: grid; place-items: center;
+    font-size: 22px; font-weight: 700; color: #fff;
+    box-shadow: 0 6px 16px -6px var(--brand);
+  }
+  .platform-name { font-size: 15px; font-weight: 600; }
+  .platform-hint { font-size: 12px; color: var(--text-muted); }
+
+  /* ===== 一键打开全部 ===== */
+  .open-all {
+    display: block; width: 100%; margin-top: 20px; padding: 15px;
+    font-size: 15px; font-weight: 600; color: var(--text);
+    background: transparent; border: 1px dashed var(--border); border-radius: 14px; cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .open-all:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .open-all:disabled { opacity: 0.42; cursor: not-allowed; }
+  .open-all-tip { margin-top: 10px; text-align: center; font-size: 12px; color: var(--text-muted); }
+
+  /* ===== 历史 ===== */
+  .clear-btn { background: none; border: none; color: var(--text-muted); font-size: 14px; cursor: pointer; }
+  .clear-btn:hover { color: var(--accent-2); }
+
+  /* ===== 页脚 ===== */
+  .footer { margin-top: 56px; text-align: center; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+
+  /* ===== 播放器 ===== */
+  .player {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 22px;
+    background: var(--card); border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 30px -12px rgba(0, 0, 0, 0.4);
+  }
+  .player[hidden] { display: none; }
+  body.has-player { padding-bottom: 96px; }
+  .player-track { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+  .player-cover { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .player-meta { min-width: 0; }
+  .player-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-artist { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-controls { display: flex; align-items: center; gap: 6px; }
+  .player-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--card-hover); border: 1px solid var(--border); color: var(--text);
+    font-size: 16px; cursor: pointer; display: grid; place-items: center;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .player-btn:hover { border-color: var(--accent); }
+  .player-btn:active { transform: scale(0.92); }
+  .player-btn-play {
+    width: 48px; height: 48px; font-size: 20px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none;
+  }
+  .player-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 140px; }
+  .player-time { font-size: 12px; color: var(--text-muted); min-width: 34px; text-align: center; }
+  .player-seek, .player-vol {
+    -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px;
+    background: var(--border); cursor: pointer;
+  }
+  .player-seek { flex: 1; }
+  .player-seek::-webkit-slider-thumb, .player-vol::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer;
+  }
+  .player-seek::-moz-range-thumb, .player-vol::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer;
+  }
+  .player-volume { display: flex; align-items: center; gap: 8px; }
+  .player-vol { width: 90px; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 560px) {
+    .app { padding: 20px 16px 44px; }
+    .topbar { flex-wrap: wrap; }
+    .toolbar { flex-wrap: wrap; }
+    .hero h1 { font-size: 28px; }
+    .search-box { flex-direction: column; }
+    .search-btn { padding: 14px; }
+    .platform-grid { grid-template-columns: repeat(2, 1fr); }
+    .menu { position: fixed; left: 12px; right: 12px; top: auto; }
+    .player { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+    .player-track { flex: 1 1 auto; }
+    .player-progress { order: 3; flex: 1 1 100%; }
+    .player-volume { display: none; }
+    body.has-player { padding-bottom: 140px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">🎧 <span data-i18n="title">音乐直达</span></div>
+      <div class="toolbar">
+        <div class="dropdown">
+          <button class="toolbar-btn" id="lang-btn" aria-label="语言">🌐 <span id="lang-label">中文</span> ▾</button>
+          <div class="menu" id="lang-menu">
+            <button data-lang="zh">中文</button>
+            <button data-lang="en">English</button>
+            <button data-lang="ja">日本語</button>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="toolbar-btn" id="theme-btn" aria-label="主题">
+            <span id="theme-icon">🌙</span> <span data-i18n="theme">主题</span> ▾
+          </button>
+          <div class="menu" id="theme-menu">
+            <button data-theme="light" data-i18n="themeLight">浅色</button>
+            <button data-theme="dark" data-i18n="themeDark">深色</button>
+            <button data-theme="system" data-i18n="themeSystem">跟随系统</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <header class="hero">
+      <div class="logo">🎧</div>
+      <h1 data-i18n="title">音乐直达</h1>
+      <p class="subtitle" data-i18n="subtitle">搜索一首歌，一键跳转到你喜欢的音乐平台</p>
+    </header>
+
+    <form class="search-box" id="search-form">
+      <input class="search-input" id="search-input" type="text"
+             data-i18n-ph="searchPlaceholder" placeholder="输入歌曲 / 歌手 / 专辑名…" autocomplete="off" />
+      <button class="search-btn" type="submit" data-i18n="search">搜索</button>
+    </form>
+
+    <div class="suggestions" id="suggestions">
+      <span class="suggestions-label" data-i18n="trending">热门推荐：</span>
+    </div>
+
+    <section class="section" id="preview-section" hidden>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="previewResults">试听结果</h2>
+        <span class="section-hint" id="preview-note" data-i18n="previewNote">来自 iTunes 30 秒试听</span>
+      </div>
+      <div class="preview-list" id="preview-list"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="choosePlatform">跳转到平台</h2>
+        <span class="section-hint" id="section-hint">先在上方输入想搜索的音乐</span>
+      </div>
+      <div class="platform-grid" id="platform-grid"></div>
+      <button class="open-all" id="open-all" data-i18n="openAll" disabled>一键打开全部平台</button>
+      <p class="open-all-tip" data-i18n="openAllTip">浏览器可能会拦截同时打开多个标签页，如被拦截请点击地址栏提示允许弹窗</p>
+    </section>
+
+    <section class="section" id="history-section" hidden>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="history">历史搜索</h2>
+        <button class="clear-btn" id="clear-btn" data-i18n="clear">清空</button>
+      </div>
+      <div class="suggestions" id="history-chips"></div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        <span data-i18n="footer1">搜索会直接跳转到对应平台的搜索结果页，无需登录即可查看。</span><br />
+        <span data-i18n="footer2">Spotify 与 Apple Music 需在浏览器登录账号后完整播放。</span>
+      </p>
+    </footer>
+  </div>
+
+  <div class="player" id="player" hidden>
+    <div class="player-track">
+      <img class="player-cover" id="player-cover" alt="" />
+      <div class="player-meta">
+        <div class="player-title" id="player-title"></div>
+        <div class="player-artist" id="player-artist"></div>
+      </div>
+    </div>
+    <div class="player-controls">
+      <button class="player-btn" id="btn-prev" aria-label="上一首">⏮</button>
+      <button class="player-btn player-btn-play" id="btn-play" aria-label="播放">▶</button>
+      <button class="player-btn" id="btn-next" aria-label="下一首">⏭</button>
+    </div>
+    <div class="player-progress">
+      <span class="player-time" id="player-time">0:00</span>
+      <input type="range" class="player-seek" id="player-seek" min="0" max="30" step="0.1" value="0" aria-label="进度" />
+      <span class="player-time" id="player-duration">0:30</span>
+    </div>
+    <div class="player-volume">
+      <span>🔊</span>
+      <input type="range" class="player-vol" id="player-vol" min="0" max="1" step="0.01" value="1" aria-label="音量" />
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict'
+
+    /* ===================== 平台配置 ===================== */
+    var platforms = [
+      { id: 'netease', monogram: '云', color: '#C20C0C',
+        url: function (q) { return 'https://music.163.com/#/search/m/?s=' + encodeURIComponent(q) + '&type=1' } },
+      { id: 'qq', monogram: 'Q', color: '#31C27C',
+        url: function (q) { return 'https://y.qq.com/n/ryqq/search?w=' + encodeURIComponent(q) + '&t=song' } },
+      { id: 'kugou', monogram: 'K', color: '#2CA2FC',
+        url: function (q) { return 'https://www.kugou.com/yy/html/search.html#searchType=song&searchKeyWord=' + encodeURIComponent(q) } },
+      { id: 'kuwo', monogram: 'W', color: '#F35A2B',
+        url: function (q) { return 'https://www.kuwo.cn/search/list?key=' + encodeURIComponent(q) } },
+      { id: 'spotify', monogram: 'S', color: '#1DB954',
+        url: function (q) { return 'https://open.spotify.com/search/' + encodeURIComponent(q) } },
+      { id: 'applemusic', monogram: 'A', color: '#FA2D48',
+        url: function (q) { return 'https://music.apple.com/cn/search?term=' + encodeURIComponent(q) } }
+    ]
+
+    var PLATFORM_NAMES = {
+      netease: { zh: '网易云音乐', en: 'NetEase Cloud Music', ja: 'NetEase Cloud Music' },
+      qq: { zh: 'QQ音乐', en: 'QQ Music', ja: 'QQ Music' },
+      kugou: { zh: '酷狗音乐', en: 'Kugou Music', ja: 'Kugou Music' },
+      kuwo: { zh: '酷我音乐', en: 'Kuwo Music', ja: 'Kuwo Music' },
+      spotify: { zh: 'Spotify', en: 'Spotify', ja: 'Spotify' },
+      applemusic: { zh: 'Apple Music', en: 'Apple Music', ja: 'Apple Music' }
+    }
+
+    /* ===================== 多语言 ===================== */
+    var I18N = {
+      zh: {
+        title: '音乐直达',
+        subtitle: '搜索一首歌，一键跳转到你喜欢的音乐平台',
+        searchPlaceholder: '输入歌曲 / 歌手 / 专辑名…',
+        search: '搜索',
+        trending: '热门推荐：',
+        previewResults: '试听结果',
+        previewNote: '来自 iTunes 30 秒试听',
+        previewNoteNetease: '来自网易云音乐',
+        searching: '正在搜索…',
+        noResults: '没有找到相关歌曲，换个关键词试试',
+        searchError: '搜索失败，请稍后重试',
+        choosePlatform: '跳转到平台',
+        hintEmpty: '先在上方输入想搜索的音乐',
+        hintHasQuery: '回车或点「搜索」开始试听，或点击平台卡片跳转',
+        jumpHint: '搜索跳转 ↗',
+        openAll: '一键打开全部平台',
+        openAllTip: '浏览器可能会拦截同时打开多个标签页，如被拦截请点击地址栏提示允许弹窗',
+        history: '历史搜索',
+        clear: '清空',
+        footer1: '搜索会直接跳转到对应平台的搜索结果页，无需登录即可查看。',
+        footer2: 'Spotify 与 Apple Music 需在浏览器登录账号后完整播放。',
+        theme: '主题',
+        themeLight: '浅色',
+        themeDark: '深色',
+        themeSystem: '跟随系统',
+        language: '语言',
+        langName: '中文',
+        play: '播放',
+        pause: '暂停',
+        prev: '上一首',
+        next: '下一首',
+        volume: '音量'
+      },
+      en: {
+        title: 'Music Direct',
+        subtitle: 'Search a song and jump to your favorite music platform in one tap',
+        searchPlaceholder: 'Enter song / artist / album…',
+        search: 'Search',
+        trending: 'Trending:',
+        previewResults: 'Preview results',
+        previewNote: '30-second preview from iTunes',
+        previewNoteNetease: 'From NetEase Cloud Music',
+        searching: 'Searching…',
+        noResults: 'No songs found, try another keyword',
+        searchError: 'Search failed, please try again later',
+        choosePlatform: 'Open in a platform',
+        hintEmpty: 'Type the music you want to search above first',
+        hintHasQuery: 'Press Enter or Search to preview, or click a card to jump',
+        jumpHint: 'Search ↗',
+        openAll: 'Open all platforms',
+        openAllTip: 'Your browser may block opening multiple tabs at once — allow pop-ups if prompted',
+        history: 'Search history',
+        clear: 'Clear',
+        footer1: 'Search jumps directly to each platform\'s results page — no login required to browse.',
+        footer2: 'Spotify and Apple Music require an account to play in full.',
+        theme: 'Theme',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        themeSystem: 'System',
+        language: 'Language',
+        langName: 'English',
+        play: 'Play',
+        pause: 'Pause',
+        prev: 'Previous',
+        next: 'Next',
+        volume: 'Volume'
+      },
+      ja: {
+        title: 'ミュージック直通',
+        subtitle: '曲を検索して、お気に入りの音楽プラットフォームへワンタップでジャンプ',
+        searchPlaceholder: '曲名・アーティスト・アルバムを入力…',
+        search: '検索',
+        trending: '人気のおすすめ：',
+        previewResults: '試聴結果',
+        previewNote: 'iTunesの30秒試聴',
+        previewNoteNetease: 'NetEase Cloud Musicから',
+        searching: '検索中…',
+        noResults: '曲が見つかりません。別のキーワードをお試しください',
+        searchError: '検索に失敗しました。後でもう一度お試しください',
+        choosePlatform: 'プラットフォームで開く',
+        hintEmpty: '先に上の検索ボックスへ入力してください',
+        hintHasQuery: 'Enterキーまたは「検索」で試聴、カードでプラットフォームへ',
+        jumpHint: '検索へジャンプ ↗',
+        openAll: '全プラットフォームを開く',
+        openAllTip: 'ブラウザが複数タブの同時起動をブロックする場合があります。ポップアップを許可してください',
+        history: '検索履歴',
+        clear: 'クリア',
+        footer1: '検索すると各プラットフォームの検索結果ページへ直接移動します。閲覧にログインは不要です。',
+        footer2: 'SpotifyとApple Musicはアカウントでのログインが必要です。',
+        theme: 'テーマ',
+        themeLight: 'ライト',
+        themeDark: 'ダーク',
+        themeSystem: 'システム',
+        language: '言語',
+        langName: '日本語',
+        play: '再生',
+        pause: '一時停止',
+        prev: '前の曲',
+        next: '次の曲',
+        volume: '音量'
+      }
+    }
+
+    /* ===================== 常量 ===================== */
+    var SUGGESTIONS = ['周杰伦', '林俊杰', '薛之谦', '邓紫棋', '周深', 'Taylor Swift']
+    var MAX_HISTORY = 8
+    var ITUNES_URL = 'https://itunes.apple.com/search'
+
+    var LS_LANG = 'music-search-lang'
+    var LS_THEME = 'music-search-theme'
+    var LS_HISTORY = 'music-search-history'
+
+    /* ===================== 本地存储 ===================== */
+    function load(key, fallback) {
+      try { var v = localStorage.getItem(key); return v === null ? fallback : v } catch (e) { return fallback }
+    }
+    function loadJSON(key, fallback) {
+      try { var v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback }
+    }
+    function save(key, val) { try { localStorage.setItem(key, val) } catch (e) {} }
+    function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)) } catch (e) {} }
+
+    function detectLang() {
+      var nav = (navigator.language || 'zh').toLowerCase()
+      if (nav.indexOf('ja') === 0) return 'ja'
+      if (nav.indexOf('en') === 0) return 'en'
+      return 'zh'
+    }
+
+    var lang = load(LS_LANG, '') || detectLang()
+    if (!I18N[lang]) lang = 'zh'
+    var theme = load(LS_THEME, 'system')
+    if (['light', 'dark', 'system'].indexOf(theme) === -1) theme = 'system'
+    var history = loadJSON(LS_HISTORY, [])
+    if (!Array.isArray(history)) history = []
+
+    /* ===================== DOM 引用 ===================== */
+    var input = document.getElementById('search-input')
+    var form = document.getElementById('search-form')
+    var grid = document.getElementById('platform-grid')
+    var openAllBtn = document.getElementById('open-all')
+    var hint = document.getElementById('section-hint')
+    var suggestionsEl = document.getElementById('suggestions')
+    var historySection = document.getElementById('history-section')
+    var historyChips = document.getElementById('history-chips')
+    var clearBtn = document.getElementById('clear-btn')
+
+    var langBtn = document.getElementById('lang-btn')
+    var langLabel = document.getElementById('lang-label')
+    var langMenu = document.getElementById('lang-menu')
+    var themeBtn = document.getElementById('theme-btn')
+    var themeIcon = document.getElementById('theme-icon')
+    var themeMenu = document.getElementById('theme-menu')
+
+    var previewSection = document.getElementById('preview-section')
+    var previewList = document.getElementById('preview-list')
+    var player = document.getElementById('player')
+    var playerCover = document.getElementById('player-cover')
+    var playerTitle = document.getElementById('player-title')
+    var playerArtist = document.getElementById('player-artist')
+    var prevBtn = document.getElementById('btn-prev')
+    var playBtn = document.getElementById('btn-play')
+    var nextBtn = document.getElementById('btn-next')
+    var seekInput = document.getElementById('player-seek')
+    var timeLabel = document.getElementById('player-time')
+    var durationLabel = document.getElementById('player-duration')
+    var volInput = document.getElementById('player-vol')
+
+    /* ===================== 工具 ===================== */
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || key }
+    function platformName(p) { return PLATFORM_NAMES[p.id][lang] || p.id }
+    function getQuery() { return input.value.trim() }
+    function hasQuery() { return getQuery().length > 0 }
+
+    function closeAllDropdowns() {
+      var open = document.querySelectorAll('.menu.open')
+      for (var i = 0; i < open.length; i++) open[i].classList.remove('open')
+    }
+    function markActive(menu, attr, value) {
+      var items = menu.querySelectorAll('button')
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle('active', items[i].getAttribute(attr) === value)
+      }
+    }
+    function art300(url) { return url.replace(/100x100bb/, '300x300bb') }
+    function formatTime(s) {
+      if (!isFinite(s) || s < 0) s = 0
+      s = Math.floor(s)
+      var m = Math.floor(s / 60)
+      var sec = s % 60
+      return m + ':' + (sec < 10 ? '0' : '') + sec
+    }
+
+    /* ===================== 主题 ===================== */
+    function resolvedTheme() {
+      if (theme === 'system') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      }
+      return theme
+    }
+    function updateThemeButton() {
+      themeIcon.textContent = theme === 'system' ? '🖥️' : (resolvedTheme() === 'dark' ? '🌙' : '☀️')
+    }
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', resolvedTheme())
+      updateThemeButton()
+      markActive(themeMenu, 'data-theme', theme)
+    }
+
+    /* ===================== 语言 ===================== */
+    function updateLangButton() {
+      langLabel.textContent = t('langName')
+      langBtn.setAttribute('aria-label', t('language'))
+    }
+    function updatePlayerAria() {
+      prevBtn.setAttribute('aria-label', t('prev'))
+      playBtn.setAttribute('aria-label', isPlaying ? t('pause') : t('play'))
+      nextBtn.setAttribute('aria-label', t('next'))
+      volInput.setAttribute('aria-label', t('volume'))
+    }
+    function updateSourceNote() {
+      var note = document.getElementById('preview-note')
+      if (note) note.textContent = activeSource === 'netease' ? t('previewNoteNetease') : t('previewNote')
+    }
+    function applyLanguage() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang
+      document.title = t('title') + ' · ' + t('search')
+
+      var els = document.querySelectorAll('[data-i18n]')
+      for (var i = 0; i < els.length; i++) {
+        els[i].textContent = t(els[i].getAttribute('data-i18n'))
+      }
+      var phs = document.querySelectorAll('[data-i18n-ph]')
+      for (var j = 0; j < phs.length; j++) {
+        phs[j].placeholder = t(phs[j].getAttribute('data-i18n-ph'))
+      }
+
+      updatePlatformNames()
+      updateUi()
+      updateLangButton()
+      updatePlayerAria()
+      updateSourceNote()
+      markActive(langMenu, 'data-lang', lang)
+      themeBtn.setAttribute('aria-label', t('theme'))
+    }
+
+    /* ===================== 搜索 ===================== */
+    function addHistory(q) {
+      history = [q].concat(history.filter(function (item) { return item !== q })).slice(0, MAX_HISTORY)
+      saveJSON(LS_HISTORY, history)
+      renderHistory()
+    }
+    function jump(p) {
+      if (!hasQuery()) return
+      addHistory(getQuery())
+      window.open(p.url(getQuery()), '_blank', 'noopener,noreferrer')
+    }
+    function openAll() {
+      if (!hasQuery()) return
+      addHistory(getQuery())
+      platforms.forEach(function (p) {
+        window.open(p.url(getQuery()), '_blank', 'noopener,noreferrer')
+      })
+    }
+    function updateUi() {
+      var cards = grid.querySelectorAll('.platform-card')
+      for (var i = 0; i < cards.length; i++) cards[i].disabled = !hasQuery()
+      openAllBtn.disabled = !hasQuery()
+      hint.textContent = hasQuery() ? t('hintHasQuery') : t('hintEmpty')
+      suggestionsEl.style.display = hasQuery() ? 'none' : 'flex'
+    }
+
+    /* ===================== 试听搜索（网易云优先，退回 iTunes） ===================== */
+    var tracks = []
+    var currentIndex = -1
+    var isPlaying = false
+    var searchSeq = 0
+    var activeSource = 'itunes' // 'netease' | 'itunes'
+    var NETEASE_API = '/api/music'
+
+    function searchNetEase(q) {
+      var url = NETEASE_API + '?keywords=' + encodeURIComponent(q)
+      return fetch(url).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        return res.json()
+      }).then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.songs) || data.songs.length === 0) {
+          throw new Error('empty')
+        }
+        return data.songs
+      })
+    }
+
+    function searchItunes(q) {
+      var url = ITUNES_URL + '?term=' + encodeURIComponent(q) + '&media=music&entity=song&limit=20'
+      return fetch(url).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        return res.json()
+      }).then(function (data) {
+        return (data.results || []).filter(function (r) { return r.previewUrl && r.trackName })
+      })
+    }
+
+    function setResults(results) {
+      tracks = results
+      currentIndex = -1
+      if (results.length === 0) {
+        setPreviewStatus('noResults')
+      } else {
+        renderResults(results)
+      }
+    }
+
+    function doSearch() {
+      var q = getQuery()
+      if (!q) return
+      addHistory(q)
+      updateUi()
+      previewSection.hidden = false
+      setPreviewStatus('searching')
+      var seq = ++searchSeq
+
+      // 先试网易云后端（部署后可用），拿不到或为空再退回 iTunes 30 秒试听
+      searchNetEase(q).then(function (songs) {
+        if (seq !== searchSeq) return
+        activeSource = 'netease'
+        updateSourceNote()
+        setResults(songs)
+      }).catch(function () {
+        if (seq !== searchSeq) return
+        searchItunes(q).then(function (results) {
+          if (seq !== searchSeq) return
+          activeSource = 'itunes'
+          updateSourceNote()
+          setResults(results)
+        }).catch(function () {
+          if (seq !== searchSeq) return
+          setPreviewStatus('searchError')
+        })
+      })
+    }
+
+    function setPreviewStatus(status) {
+      previewList.innerHTML = ''
+      var el = document.createElement('div')
+      el.className = 'preview-status'
+      el.textContent = t(status)
+      previewList.appendChild(el)
+    }
+
+    function renderResults(results) {
+      previewList.innerHTML = ''
+      results.forEach(function (track, i) {
+        var item = document.createElement('button')
+        item.type = 'button'
+        item.className = 'result-item'
+        item.addEventListener('click', function () { playTrack(i) })
+
+        var img = document.createElement('img')
+        img.className = 'result-cover'
+        img.src = art300(track.artworkUrl100)
+        img.alt = ''
+        img.loading = 'lazy'
+
+        var info = document.createElement('div')
+        info.className = 'result-info'
+        var title = document.createElement('div')
+        title.className = 'result-title'
+        title.textContent = track.trackName
+        var artist = document.createElement('div')
+        artist.className = 'result-artist'
+        artist.textContent = track.artistName
+        info.appendChild(title)
+        info.appendChild(artist)
+
+        var play = document.createElement('span')
+        play.className = 'result-play'
+        play.textContent = '▶'
+
+        item.appendChild(img)
+        item.appendChild(info)
+        item.appendChild(play)
+        previewList.appendChild(item)
+      })
+    }
+
+    /* ===================== 播放器 ===================== */
+    var audio = new Audio()
+
+    function playTrack(i) {
+      if (i < 0 || i >= tracks.length) return
+      currentIndex = i
+      var track = tracks[i]
+      audio.src = track.previewUrl
+      audio.play().catch(function () {})
+      updatePlayerUI()
+      highlightActiveResult()
+      player.hidden = false
+      document.body.classList.add('has-player')
+    }
+
+    function updatePlayerUI() {
+      var track = tracks[currentIndex]
+      if (!track) return
+      playerCover.src = art300(track.artworkUrl100)
+      playerTitle.textContent = track.trackName
+      playerArtist.textContent = track.artistName
+    }
+
+    function highlightActiveResult() {
+      var items = previewList.querySelectorAll('.result-item')
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle('active', i === currentIndex)
+      }
+    }
+
+    function togglePlay() {
+      if (currentIndex < 0) return
+      if (audio.paused) audio.play().catch(function () {}); else audio.pause()
+    }
+
+    function nextTrack() {
+      if (tracks.length === 0) return
+      playTrack((currentIndex + 1) % tracks.length)
+    }
+    function prevTrack() {
+      if (tracks.length === 0) return
+      playTrack((currentIndex - 1 + tracks.length) % tracks.length)
+    }
+
+    function updatePlayButton() {
+      playBtn.textContent = isPlaying ? '⏸' : '▶'
+      playBtn.setAttribute('aria-label', isPlaying ? t('pause') : t('play'))
+    }
+    function updateProgress() {
+      var ct = audio.currentTime
+      if (isFinite(ct)) {
+        seekInput.value = ct
+        timeLabel.textContent = formatTime(ct)
+      }
+    }
+    function updateDuration() {
+      var d = audio.duration
+      if (isFinite(d) && d > 0) {
+        seekInput.max = d
+        durationLabel.textContent = formatTime(d)
+      }
+    }
+
+    audio.addEventListener('timeupdate', updateProgress)
+    audio.addEventListener('loadedmetadata', updateDuration)
+    audio.addEventListener('play', function () { isPlaying = true; updatePlayButton() })
+    audio.addEventListener('pause', function () { isPlaying = false; updatePlayButton() })
+    audio.addEventListener('ended', function () { nextTrack() })
+
+    playBtn.addEventListener('click', togglePlay)
+    prevBtn.addEventListener('click', prevTrack)
+    nextBtn.addEventListener('click', nextTrack)
+    seekInput.addEventListener('input', function () {
+      if (audio.duration) audio.currentTime = parseFloat(seekInput.value)
+    })
+    volInput.addEventListener('input', function () {
+      audio.volume = parseFloat(volInput.value)
+    })
+
+    /* ===================== 渲染 ===================== */
+    var platformNameEls = []
+    function buildPlatforms() {
+      platforms.forEach(function (p) {
+        var card = document.createElement('button')
+        card.type = 'button'
+        card.className = 'platform-card'
+        card.style.setProperty('--brand', p.color)
+        card.disabled = true
+
+        var mono = document.createElement('span')
+        mono.className = 'monogram'
+        mono.style.background = p.color
+        mono.textContent = p.monogram
+
+        var name = document.createElement('span')
+        name.className = 'platform-name'
+        platformNameEls.push({ p: p, el: name })
+
+        var hintEl = document.createElement('span')
+        hintEl.className = 'platform-hint'
+        hintEl.setAttribute('data-i18n', 'jumpHint')
+
+        card.appendChild(mono)
+        card.appendChild(name)
+        card.appendChild(hintEl)
+        card.addEventListener('click', function () { jump(p) })
+        grid.appendChild(card)
+      })
+    }
+    function updatePlatformNames() {
+      platformNameEls.forEach(function (entry) {
+        entry.el.textContent = platformName(entry.p)
+      })
+    }
+
+    function buildSuggestions() {
+      SUGGESTIONS.forEach(function (s) {
+        var chip = document.createElement('button')
+        chip.type = 'button'
+        chip.className = 'chip'
+        chip.textContent = s
+        chip.addEventListener('click', function () {
+          input.value = s
+          doSearch()
+        })
+        suggestionsEl.appendChild(chip)
+      })
+    }
+
+    function renderHistory() {
+      historyChips.innerHTML = ''
+      if (history.length === 0) {
+        historySection.hidden = true
+        return
+      }
+      historySection.hidden = false
+      history.forEach(function (h) {
+        var chip = document.createElement('button')
+        chip.type = 'button'
+        chip.className = 'chip'
+        chip.textContent = h
+        chip.addEventListener('click', function () {
+          input.value = h
+          doSearch()
+        })
+        historyChips.appendChild(chip)
+      })
+    }
+
+    /* ===================== 事件 ===================== */
+    function setupMenuToggle(btn, menu) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation()
+        var wasOpen = menu.classList.contains('open')
+        closeAllDropdowns()
+        if (!wasOpen) menu.classList.add('open')
+      })
+    }
+    setupMenuToggle(langBtn, langMenu)
+    setupMenuToggle(themeBtn, themeMenu)
+
+    langMenu.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        lang = b.getAttribute('data-lang')
+        save(LS_LANG, lang)
+        applyLanguage()
+        closeAllDropdowns()
+      })
+    })
+
+    themeMenu.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        theme = b.getAttribute('data-theme')
+        save(LS_THEME, theme)
+        applyTheme()
+        closeAllDropdowns()
+      })
+    })
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault()
+      doSearch()
+    })
+    input.addEventListener('input', updateUi)
+    openAllBtn.addEventListener('click', openAll)
+    clearBtn.addEventListener('click', function () {
+      history = []
+      saveJSON(LS_HISTORY, history)
+      renderHistory()
+    })
+
+    document.addEventListener('click', closeAllDropdowns)
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAllDropdowns()
+    })
+
+    /* 跟随系统主题变化 */
+    var mq = window.matchMedia('(prefers-color-scheme: dark)')
+    function onSystemThemeChange() { if (theme === 'system') applyTheme() }
+    if (mq.addEventListener) mq.addEventListener('change', onSystemThemeChange)
+    else if (mq.addListener) mq.addListener(onSystemThemeChange)
+
+    /* ===================== 初始化 ===================== */
+    buildSuggestions()
+    buildPlatforms()
+    applyTheme()
+    applyLanguage()
+  })()
+  </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) {
+        console.warn('Service Worker 注册失败:', err)
+      })
+    })
+  }
+</script>
+<script>
+  (function () {
+    var meta = document.getElementById('theme-color-meta')
+    function sync() {
+      if (!meta) return
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark'
+      meta.setAttribute('content', dark ? '#0d0d14' : '#f4f5fa')
+    }
+    sync()
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(sync)
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    }
+  })()
+</script>
+</body>
+</html>

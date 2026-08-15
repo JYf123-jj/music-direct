@@ -1,0 +1,9 @@
+[build]
+  command = "npm install"
+  publish = "site"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/music"
+  to = "/.netlify/functions/music"
+  status = 200
